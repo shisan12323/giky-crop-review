@@ -19,7 +19,7 @@ def run(app_path, plugin_zip):
     plugin_path.mkdir(parents=True)
     with zipfile.ZipFile(plugin_zip) as zip_file:
         assert {file.filename for file in zip_file.infolist() if not file.is_dir()} == {
-            "plugin.json", "dist/renderer.js",
+            "plugin.json", "dist/renderer.js", "dist/renderer.js.map",
         }
         zip_file.extractall(plugin_path)
 

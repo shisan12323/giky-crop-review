@@ -31,17 +31,19 @@ jobs:
           installHome="$RUNNER_TEMP/openpen-install-home"
           extracted="$RUNNER_TEMP/openpen-package-extracted"
           mkdir "$installHome"
-          python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert {i.filename for i in z.infolist() if not i.is_dir()} == {"plugin.json","dist/renderer.js"}; z.extractall(sys.argv[2])' "$package" "$extracted"
+          python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); actual={i.filename for i in z.infolist() if not i.is_dir()}; assert actual == {"plugin.json","dist/renderer.js","dist/renderer.js.map"}, actual; z.extractall(sys.argv[2])' "$package" "$extracted"
           cmp plugin.json "$extracted/plugin.json"
           cmp dist/renderer.js "$extracted/dist/renderer.js"
+          cmp dist/renderer.js.map "$extracted/dist/renderer.js.map"
           sudo unshare -n -- runuser -u "$(id -un)" -- env -i \
             HOME="$installHome" PATH="$(dirname "$(command -v node)"):/usr/bin:/bin" \
             "$PWD/node_modules/.bin/openpen" plugin add "$extracted" --yes
           installed="$installHome/.openpen/plugins/@shisan12323/giky-crop-review"
           cmp plugin.json "$installed/plugin.json"
           cmp dist/renderer.js "$installed/dist/renderer.js"
+          cmp dist/renderer.js.map "$installed/dist/renderer.js.map"
           sha256sum "$package" > package.sha256
-          echo 'OpenPen CLI installed the ZIP and both installed file hashes match.'
+          echo 'OpenPen CLI installed the validated package and all three installed file hashes match.'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: giky-openpen-verified-package
