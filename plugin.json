@@ -1,0 +1,13 @@
+{
+  "id": "@shisan12323/giky-crop-review",
+  "name": "Giky Crop Review",
+  "version": "0.1.0",
+  "author": "shisan12323",
+  "description": "Checks which annotated regions survive centered crops for different media delivery sizes.",
+  "descriptionLocalized": {
+    "zh-Hans": "比较多个交付画幅的居中裁切，找出会被裁掉或越过安全边距的标注区域。",
+    "zh-Hant": "比較不同交付畫幅的置中裁切，找出會遭裁切或超過安全邊界的標註區域。"
+  },
+  "minAppVersion": "1.7.0",
+  "renderer": "dist/renderer.js"
+}

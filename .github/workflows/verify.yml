@@ -1,0 +1,46 @@
+name: Verify the OpenPen crop review package
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.3'
+      - name: Install pinned OpenPen toolchain
+        run: npm install --no-audit --no-fund
+      - name: Test the MCP tool and build the renderer
+        run: |
+          npm test
+          npm run build
+          npm run pack
+      - name: Install the exact ZIP through OpenPen CLI without network
+        shell: bash
+        run: |
+          set -euo pipefail
+          package=shisan12323-giky-crop-review-0.1.0.zip
+          installHome="$RUNNER_TEMP/openpen-install-home"
+          mkdir "$installHome"
+          sudo unshare -n -- runuser -u "$(id -un)" -- env -i +            HOME="$installHome" PATH="$(dirname "$(command -v node)"):/usr/bin:/bin" +            "$PWD/node_modules/.bin/openpen" plugin add "$PWD/$package" --yes
+          installed="$installHome/.openpen/plugins/@shisan12323/giky-crop-review"
+          cmp plugin.json "$installed/plugin.json"
+          cmp dist/renderer.js "$installed/dist/renderer.js"
+          sha256sum "$package" > package.sha256
+          echo 'OpenPen CLI installed the ZIP and both installed file hashes match.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: giky-openpen-verified-package
+          path: |
+            shisan12323-giky-crop-review-0.1.0.zip
+            package.sha256
+          if-no-files-found: error
+          retention-days: 7

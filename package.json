@@ -1,0 +1,19 @@
+{
+  "name": "giky-crop-review",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "openpen-build",
+    "test": "vitest run",
+    "pack": "openpen pack"
+  },
+  "devDependencies": {
+    "@openpen/build": "1.2.0",
+    "@openpen/module-api": "1.6.0",
+    "openpen-cli": "1.2.2",
+    "typescript": "6.0.3",
+    "vitest": "3.2.4",
+    "vue": "3.5.46"
+  }
+}
