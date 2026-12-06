@@ -29,8 +29,14 @@ jobs:
           set -euo pipefail
           package=shisan12323-giky-crop-review-0.1.0.zip
           installHome="$RUNNER_TEMP/openpen-install-home"
+          extracted="$RUNNER_TEMP/openpen-package-extracted"
           mkdir "$installHome"
-          sudo unshare -n -- runuser -u "$(id -un)" -- env -i +            HOME="$installHome" PATH="$(dirname "$(command -v node)"):/usr/bin:/bin" +            "$PWD/node_modules/.bin/openpen" plugin add "$PWD/$package" --yes
+          python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert {i.filename for i in z.infolist() if not i.is_dir()} == {"plugin.json","dist/renderer.js"}; z.extractall(sys.argv[2])' "$package" "$extracted"
+          cmp plugin.json "$extracted/plugin.json"
+          cmp dist/renderer.js "$extracted/dist/renderer.js"
+          sudo unshare -n -- runuser -u "$(id -un)" -- env -i \
+            HOME="$installHome" PATH="$(dirname "$(command -v node)"):/usr/bin:/bin" \
+            "$PWD/node_modules/.bin/openpen" plugin add "$extracted" --yes
           installed="$installHome/.openpen/plugins/@shisan12323/giky-crop-review"
           cmp plugin.json "$installed/plugin.json"
           cmp dist/renderer.js "$installed/dist/renderer.js"
@@ -44,3 +50,41 @@ jobs:
             package.sha256
           if-no-files-found: error
           retention-days: 7
+  desktop:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: giky-openpen-verified-package
+          path: verified
+      - name: Fetch and verify the official OpenPen 1.7.0 Linux binary
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --max-time 120 \
+            https://github.com/openpen-platform/openpen/releases/download/v1.7.0/OpenPen-1.7.0.AppImage \
+            --output OpenPen.AppImage
+          echo '99734ab7e1953796d8901b5bda7a7b73ef9631850f186ef4c097e978972f7662  OpenPen.AppImage' | sha256sum -c -
+          chmod +x OpenPen.AppImage
+          ./OpenPen.AppImage --appimage-extract >/dev/null
+          sudo chown root:root squashfs-root/chrome-sandbox
+          sudo chmod 4755 squashfs-root/chrome-sandbox
+      - name: Exercise the packaged desktop host using loopback MCP only
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd verified && sha256sum -c package.sha256)
+          sandbox="$RUNNER_TEMP/openpen-native"
+          mkdir "$sandbox"
+          sudo unshare -n -- bash -c '
+            set -e
+            ip link set lo up
+            exec runuser -u "$1" -- env -i PATH=/usr/bin:/bin HOME="$2" \
+              xvfb-run -a dbus-run-session -- python3 "$3" "$4" "$5"
+          ' verify "$(id -un)" "$sandbox" "$PWD/tests/native_host.py" \
+            "$RUNNER_TEMP/squashfs-root/AppRun" "$PWD/verified/shisan12323-giky-crop-review-0.1.0.zip"
